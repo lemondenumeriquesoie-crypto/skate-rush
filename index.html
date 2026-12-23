@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1b3d" />
+    <meta
+      name="description"
+      content="Skate Rush : un skatepark arcade 3D à jouer au clavier dans le navigateur. Figures, grinds, combos et 2 minutes pour marquer un maximum de points."
+    />
+    <title>Skate Rush — Skatepark arcade 3D</title>
+    <script type="module" crossorigin src="./assets/index-CBW0whi5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B2SXvF0q.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="Scène 3D du skatepark Skate Rush"></canvas>
+
+      <div id="hud" class="hud hidden" aria-live="off">
+        <div class="hud-top">
+          <section class="hud-card score-card" aria-label="Score">
+            <div class="hud-label">Score</div>
+            <div class="score-value" id="score-value">0</div>
+            <div class="objective-row">
+              <div class="objective-track"><span id="objective-fill"></span></div>
+              <span class="objective-text" id="objective-text">Objectif 5 000 pts</span>
+            </div>
+          </section>
+
+          <section class="hud-card timer-card" id="timer-card" aria-label="Temps restant">
+            <div class="hud-label">Temps</div>
+            <div class="timer-value" id="timer-value">2:00</div>
+            <div class="timer-note" id="timer-note">Manche de 2 minutes</div>
+          </section>
+
+          <section class="hud-card goals-card" aria-label="Objectifs">
+            <div class="goal-line" id="goal-score">
+              <span class="goal-dot"></span>
+              <span class="goal-name">Score</span>
+              <span class="goal-state" id="goal-score-state">0 / 5 000</span>
+            </div>
+            <div class="goal-line" id="goal-grind">
+              <span class="goal-dot"></span>
+              <span class="goal-name">Grinds</span>
+              <span class="goal-state" id="goal-grind-state">0 / 3</span>
+            </div>
+            <div class="best-line">Record perso&nbsp;: <strong id="best-value">0</strong></div>
+          </section>
+        </div>
+
+        <div class="combo-panel" id="combo-panel" aria-live="polite">
+          <div class="combo-head">
+            <span class="combo-title">Combo</span>
+            <span class="combo-mult" id="combo-mult">×2</span>
+          </div>
+          <div class="combo-points" id="combo-points">0</div>
+          <div class="combo-chain" id="combo-chain">Kickflip</div>
+        </div>
+
+        <div class="toast" id="toast" role="status"></div>
+        <div class="trick-popups" id="trick-popups" aria-hidden="true"></div>
+
+        <div class="hud-hint" id="hud-hint">
+          Roule vers le rail, saute avec <kbd>Espace</kbd> puis appuie sur <kbd>L</kbd> pour grinder.
+        </div>
+
+        <div class="controls-bar" aria-label="Commandes clavier">
+          <div class="control"><span class="keys"><kbd>W</kbd><kbd>Z</kbd></span><span>Pousser</span></div>
+          <div class="control"><span class="keys"><kbd>S</kbd></span><span>Freiner</span></div>
+          <div class="control"><span class="keys"><kbd>A</kbd><kbd>Q</kbd></span><span>Gauche</span></div>
+          <div class="control"><span class="keys"><kbd>D</kbd></span><span>Droite</span></div>
+          <div class="control control-wide"><span class="keys"><kbd>Espace</kbd></span><span>Ollie</span></div>
+          <div class="control"><span class="keys"><kbd>J</kbd></span><span>Kickflip</span></div>
+          <div class="control"><span class="keys"><kbd>K</kbd></span><span>Heelflip</span></div>
+          <div class="control"><span class="keys"><kbd>L</kbd></span><span>Grind</span></div>
+          <div class="control control-respawn"><span class="keys"><kbd>R</kbd></span><span>Réapparaître</span></div>
+        </div>
+      </div>
+
+      <section id="title-screen" class="overlay title-screen" aria-labelledby="game-title">
+        <div class="title-left">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> Skatepark arcade 3D · PC · Clavier</div>
+          <h1 id="game-title" class="logo">
+            <span class="logo-skate">SKATE</span>
+            <span class="logo-rush">RUSH</span>
+          </h1>
+          <p class="tagline">
+            Enchaîne les figures, grinde les rails et fais monter le combo.
+            Tu as <strong>2 minutes</strong> pour atteindre <strong>5 000 points</strong> et réussir <strong>3 grinds</strong>.
+          </p>
+
+          <div class="title-actions">
+            <button id="start-button" class="btn btn-primary" type="button">
+              <span>Lancer la manche</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <span class="enter-hint">ou appuie sur <kbd>Entrée</kbd></span>
+          </div>
+
+          <div class="title-badges">
+            <span class="badge badge-teal">2 min chrono</span>
+            <span class="badge badge-yellow">Combos ×10 max</span>
+            <span class="badge badge-pink">Zéro installation</span>
+          </div>
+
+          <div class="quality-picker" role="group" aria-label="Qualité graphique">
+            <span class="quality-title">Qualité graphique</span>
+            <div class="quality-options">
+              <button class="quality-btn" type="button" data-quality="high" aria-pressed="false">Élevé</button>
+              <button class="quality-btn" type="button" data-quality="medium" aria-pressed="false">Moyen</button>
+              <button class="quality-btn" type="button" data-quality="low" aria-pressed="false">Bas</button>
+            </div>
+            <span class="quality-note" id="quality-note"></span>
+          </div>
+        </div>
+
+        <div class="title-right">
+          <div class="controls-card">
+            <h2>Commandes</h2>
+            <div class="controls-grid">
+              <div class="control-row">
+                <span class="keys"><kbd>W</kbd><kbd>Z</kbd></span>
+                <span class="control-desc"><strong>Pousser</strong><small>Accélérer sur le béton</small></span>
+              </div>
+              <div class="control-row">
+                <span class="keys"><kbd>S</kbd></span>
+                <span class="control-desc"><strong>Freiner</strong><small>Ralentir la planche</small></span>
+              </div>
+              <div class="control-row">
+                <span class="keys"><kbd>A</kbd><kbd>Q</kbd><kbd>D</kbd></span>
+                <span class="control-desc"><strong>Tourner</strong><small>Gauche / droite</small></span>
+              </div>
+              <div class="control-row control-row-accent">
+                <span class="keys"><kbd class="wide">Espace</kbd></span>
+                <span class="control-desc"><strong>Ollie</strong><small>Sauter — la base de tout</small></span>
+              </div>
+              <div class="control-row">
+                <span class="keys"><kbd>J</kbd></span>
+                <span class="control-desc"><strong>Kickflip</strong><small>Figure en l’air</small></span>
+              </div>
+              <div class="control-row">
+                <span class="keys"><kbd>K</kbd></span>
+                <span class="control-desc"><strong>Heelflip</strong><small>Figure en l’air</small></span>
+              </div>
+              <div class="control-row control-row-accent">
+                <span class="keys"><kbd>L</kbd></span>
+                <span class="control-desc"><strong>Grind</strong><small>Près d’un rail ou d’un curb, en l’air</small></span>
+              </div>
+              <div class="control-row">
+                <span class="keys"><kbd>R</kbd></span>
+                <span class="control-desc"><strong>Réapparaître</strong><small>Retour au point de départ</small></span>
+              </div>
+            </div>
+            <div class="controls-tip">
+              <span class="tip-icon">!</span>
+              <p>
+                Un combo se valide quand tu retombes proprement. Si tu tombes pendant une figure,
+                le combo est perdu. <strong>R</strong> remet la planche au départ.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="end-screen" class="overlay end-screen hidden" aria-labelledby="end-title">
+        <div class="end-card">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> Manche terminée</div>
+          <h2 id="end-title">Belle session !</h2>
+          <p class="end-subtitle" id="end-subtitle">Voici ton bilan sur le skatepark.</p>
+
+          <div class="end-score-wrap">
+            <span class="end-score-label">Score final</span>
+            <span class="end-score" id="end-score">0</span>
+            <span class="end-record" id="end-record"></span>
+          </div>
+
+          <div class="end-stats">
+            <div class="stat">
+              <span class="stat-label">Objectif score</span>
+              <strong id="end-goal-score">0 / 5 000</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Grinds réussis</span>
+              <strong id="end-grinds">0 / 3</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Meilleur combo</span>
+              <strong id="end-best-combo">0</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Figures placées</span>
+              <strong id="end-tricks">0</strong>
+            </div>
+          </div>
+
+          <div class="end-actions">
+            <button id="replay-button" class="btn btn-primary" type="button">
+              <span>Rejouer</span>
+              <span class="btn-arrow" aria-hidden="true">↻</span>
+            </button>
+            <button id="home-button" class="btn btn-secondary" type="button">Écran titre</button>
+          </div>
+          <p class="end-hint">Appuie sur <kbd>Entrée</kbd> pour relancer une manche.</p>
+        </div>
+      </section>
+
+      <div id="loading-screen" class="overlay loading-screen">
+        <div class="loading-logo">SKATE <span>RUSH</span></div>
+        <div class="loading-bar" role="progressbar" aria-label="Chargement des assets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="loading-fill"></span>
+        </div>
+        <p id="loading-step">Préparation du skatepark…</p>
+      </div>
+    </div>
+  </body>
+</html>
